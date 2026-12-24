@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn Virgil by Example</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!--
+  To add an example, put this anywhere in a lesson:
+
+    <script type="text/virgil" data-name="FileName">
+    def main() { ... }
+    </script>
+
+  No HTML escaping is needed inside. Add data-expect="error" if the example is meant not to
+  compile, or data-expect="exception" if it is meant to fail while running; "make test"
+  checks every example against these.
+-->
+
+<nav aria-label="Lessons">
+  <p class="brand">Virgil <span>by example</span></p>
+  <ol>
+    <li><a href="#hello">Hello, world</a></li>
+    <li><a href="#variables">Variables</a></li>
+    <li><a href="#methods">Methods</a></li>
+    <li><a href="#primitives">Primitive types</a></li>
+    <li><a href="#branches">Branches and loops</a></li>
+    <li><a href="#arrays">Arrays and strings</a></li>
+    <li><a href="#tuples">Tuples</a></li>
+    <li><a href="#components">Components</a></li>
+    <li><a href="#scratch">Scratchpad</a></li>
+  </ol>
+</nav>
+
+<main>
+<header>
+  <h1>Learn Virgil by example</h1>
+  <p>Virgil is a small, statically typed language for building fast, lightweight systems.
+  Every example below is a complete program that you can edit and run. The real Virgil compiler
+  is built into this page, so nothing you type leaves your browser.</p>
+  <p class="hint">Press <b>Run</b>, or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> while editing.</p>
+  <noscript><p>This page needs JavaScript to run the examples.</p></noscript>
+</header>
+
+<section id="hello">
+  <h2>Hello, world</h2>
+  <p>A program starts at a method called <code>main</code>. The <code>def</code> keyword declares it,
+  and <code>System.puts</code> prints a string.</p>
+  <script type="text/virgil" data-name="HelloWorld">
+def main() {
+    System.puts("Hello World!\n");
+}
+  </script>
+  <p class="try">Print your own name on a second line. Then delete a semicolon and see what the
+  compiler says.</p>
+</section>
+
+<section id="variables">
+  <h2>Variables</h2>
+  <p><code>var</code> declares a variable you can change, and <code>def</code> declares one you can't.
+  The type goes after the name. Leave it out when there is an initial value, and Virgil infers it.
+  A variable without an initial value gets its type's default, so nothing is ever uninitialized.</p>
+  <script type="text/virgil" data-name="Variables">
+def main() {
+    var x: int = 40;     // type and initial value
+    var y = 2;           // type inferred: int
+    var z: int;          // default value: 0
+    def name = "answer"; // can't be reassigned
+
+    z = x + y;
+
+    System.puts(name);
+    System.puts(" = ");
+    System.puti(z);      // puti prints an int
+    System.ln();         // ln prints a newline
+}
+  </script>
+
+  <p>This program doesn't compile. Run it, read the error, and fix it.</p>
+  <script type="text/virgil" data-name="FixMe" data-expect="error">
+def main() {
+    def count = 1;
+    count = count + 1;
+    System.puti(count);
+    System.ln();
+}
+  </script>
+</section>
+
+<section id="methods">
+  <h2>Methods</h2>
+  <p>Parameters are written <code>name: type</code>, and the return type follows an arrow
+  <code>-&gt;</code>. A method without an arrow returns <code>void</code>. Methods can call each other
+  in any order, and they can call themselves.</p>
+  <script type="text/virgil" data-name="Fibonacci">
+def main() {
+    show(10);
+    show(20);
+}
+
+def show(n: int) {
+    System.puts("fib(");
+    System.puti(n);
+    System.puts(") = ");
+    System.puti(fib(n));
+    System.ln();
+}
+
+def fib(i: int) -> int {
+    if (i <= 1) return 1;           // base case
+    return fib(i - 1) + fib(i - 2); // recursive calls
+}
+  </script>
+  <p class="try">Write a method <code>square(x: int) -&gt; int</code> and print
+  <code>square(12)</code>.</p>
+</section>
+
+<section id="primitives">
+  <h2>Primitive types</h2>
+  <p>The basic types are <code>int</code> (32 bits, signed), <code>long</code> (64 bits, signed),
+  <code>byte</code> (8 bits, unsigned), <code>bool</code>, <code>float</code>, <code>double</code> and
+  <code>void</code>. A character in single quotes is a <code>byte</code>. A byte converts to an
+  <code>int</code> automatically, because every byte value fits.</p>
+  <script type="text/virgil" data-name="Primitives">
+def main() {
+    var letter: byte = 'a';
+    System.putc(letter);    // putc prints one character
+    System.puts(" is byte ");
+    System.puti(letter);    // converted to int
+    System.ln();
+
+    System.puts("hex 0xFF is ");
+    System.puti(0xFF);
+    System.ln();
+
+    System.puts("binary 0b1010 is ");
+    System.puti(0b1010);
+    System.ln();
+
+    System.puts("the largest int is ");
+    System.puti(int.max);
+    System.ln();
+
+    var big: bool = int.max > 1000000;
+    System.puts(if(big, "that's big", "that's small"));
+    System.ln();
+}
+  </script>
+  <p>The last line uses <code>if(condition, a, b)</code>, an <code>if</code> that produces a value.
+  Other languages write it <code>condition ? a : b</code>.</p>
+  <p class="try">Print <code>int.max + 1</code>. Arithmetic on <code>int</code> wraps around.</p>
+</section>
+
+<section id="branches">
+  <h2>Branches and loops</h2>
+  <p><code>if</code>, <code>else</code> and <code>while</code> look like they do in C or Java, but the condition
+  must be a <code>bool</code>. The short form <code>for (i &lt; n)</code> counts from 0 up to, but not
+  including, <code>n</code>.</p>
+  <script type="text/virgil" data-name="Loops">
+def main() {
+    // count up from 0
+    for (i < 5) {
+        System.puti(i);
+        System.puts(" ");
+    }
+    System.ln();
+
+    // the three-part form; "for" always declares its own variable
+    for (i = 10; i > 0; i = i - 3) {
+        System.puti(i);
+        System.puts(" ");
+    }
+    System.ln();
+
+    // halve until we reach 1
+    var n = 100;
+    while (n > 1) {
+        n = n / 2;
+        if (n % 2 == 0) System.puts("even ");
+        else System.puts("odd ");
+    }
+    System.ln();
+}
+  </script>
+  <p class="try">Print the numbers from 1 to 20, but print <code>Fizz</code> for multiples of 3 and
+  <code>Buzz</code> for multiples of 5. If you write a loop that never ends, press <b>Stop</b>.</p>
+</section>
+
+<section id="arrays">
+  <h2>Arrays and strings</h2>
+  <p>Square brackets make an array, and <code>Array&lt;int&gt;.new(n)</code> makes one with
+  <code>n</code> default values. An array's length never changes. A <code>string</code> is just
+  another name for <code>Array&lt;byte&gt;</code>, so everything that works on arrays works on strings.</p>
+  <script type="text/virgil" data-name="Arrays">
+def main() {
+    var primes = [2, 3, 5, 7];
+    var sum = 0;
+    for (p in primes) sum = sum + p; // visit each element
+    System.puts("sum = ");
+    System.puti(sum);
+    System.ln();
+
+    var squares = Array<int>.new(5);
+    for (i < squares.length) squares[i] = i * i;
+    System.puts("last square = ");
+    System.puti(squares[4]);
+    System.ln();
+
+    var word = "Virgil";
+    for (i < word.length) System.putc(word[word.length - 1 - i]);
+    System.ln();
+}
+  </script>
+
+  <p>Every access is checked. Going past the end stops the program with an exception that says
+  where it happened.</p>
+  <script type="text/virgil" data-name="OutOfBounds" data-expect="exception">
+def main() {
+    var a = [10, 20, 30];
+    System.puti(get(a, 2));
+    System.ln();
+    System.puti(get(a, 3)); // there is no a[3]
+    System.ln();
+}
+
+def get(a: Array<int>, i: int) -> int {
+    return a[i];
+}
+  </script>
+  <p class="try">Make <code>get</code> return <code>-1</code> when <code>i</code> is out of range.</p>
+</section>
+
+<section id="tuples">
+  <h2>Tuples</h2>
+  <p>Parentheses group several values into one, and <code>.0</code>, <code>.1</code> and so on take them
+  apart. That is how a method returns more than one result. Tuples are compared by their contents.</p>
+  <script type="text/virgil" data-name="Tuples">
+def main() {
+    var r = divide(17, 5);
+    System.puts("17 / 5 = ");
+    System.puti(r.0);
+    System.puts(", remainder ");
+    System.puti(r.1);
+    System.ln();
+
+    var same = (r == (3, 2));
+    System.puts(if(same, "equal", "not equal"));
+    System.ln();
+}
+
+def divide(a: int, b: int) -> (int, int) {
+    return (a / b, a % b);
+}
+  </script>
+  <p class="try">Write <code>minmax(a: Array&lt;int&gt;) -&gt; (int, int)</code>, which returns the smallest
+  and largest elements.</p>
+</section>
+
+<section id="components">
+  <h2>Components</h2>
+  <p>Variables and methods declared at the top of a file are private to that file. A
+  <code>component</code> groups them under a name that other files can use. There is exactly one of each
+  component, and <code>private</code> hides a member from the outside.</p>
+  <script type="text/virgil" data-name="Counter">
+component Counter {
+    private var count: int;
+    def step = 5;
+
+    def next() -> int {
+        count = count + step;
+        return count;
+    }
+}
+
+def main() {
+    for (i < 3) {
+        System.puti(Counter.next());
+        System.ln();
+    }
+}
+  </script>
+
+  <p>Virgil initializes components <em>while compiling</em>, not when the program starts. An
+  initializer can run any code, and only its results end up in the compiled program. This page
+  compiles and then runs, so you see both messages. A compiled binary would print only the second.</p>
+  <script type="text/virgil" data-name="CompileTime">
+component Squares {
+    def table: Array<int> = make(10);
+
+    def make(n: int) -> Array<int> {
+        System.puts("Initializing.\n");
+        var a = Array<int>.new(n);
+        for (i < n) a[i] = i * i;
+        return a;
+    }
+}
+
+def main() {
+    System.puts("Running.\n");
+    System.puti(Squares.table[9]);
+    System.ln();
+}
+  </script>
+</section>
+
+<section id="scratch">
+  <h2>Scratchpad</h2>
+  <p>That's enough to write real programs. Try one here.</p>
+  <script type="text/virgil" data-name="Scratch">
+def main() {
+    // your code here
+}
+  </script>
+  <p>To go further, see the
+  <a href="https://github.com/titzer/virgil/blob/master/doc/tutorial/Overview.md">full tutorial</a>,
+  which continues with classes, algebraic data types, first-class functions and type parameters.</p>
+</section>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
