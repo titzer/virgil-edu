@@ -26,9 +26,6 @@ collector and a 200 MB heap. The collector copies between two halves of the heap
 the interpreter together can keep about 100 MB alive. Beyond that, the program stops with
 `!HeapOverflow`. Every run starts in a new Web Worker with a fresh heap.
 
-This needs Virgil 27a15a999 or later. Before that, garbage collection crashed on Wasm targets.
-`make test` includes programs that force collections, to catch it if that breaks again.
-
 ### Why not `wasm-gc`?
 
 Virgil can also compile itself for the `wasm-gc` target, which uses the browser's collector. It
