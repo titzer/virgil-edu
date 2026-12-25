@@ -118,10 +118,8 @@ export function runVirgil(module, files, write) {
   } catch (e) {
     if (e instanceof Exit) return { status: 'exit', code: e.code | 0 };
     const message = String((e && e.message) || e);
-    // The allocation stub executes "unreachable" when the heap is used up.
-    if (e instanceof WebAssembly.RuntimeError && /unreachable/i.test(message)) {
-      return { status: 'memory', message };
-    }
+    // The browser couldn't provide the compiler's memory. A program that fills the heap is
+    // different: the runtime reports "!HeapOverflow" on standard error and exits.
     if (e instanceof RangeError && /memory/i.test(message)) return { status: 'memory', message };
     if (e instanceof RangeError || /recursion|stack/i.test(message)) return { status: 'stack', message };
     return { status: 'crash', message };

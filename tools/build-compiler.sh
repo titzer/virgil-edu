@@ -36,14 +36,10 @@ done
 echo "Compiling Aeneas for $host..."
 V3C=$SRC/bin/stable/$host/Aeneas "bin/v3c-$host" -heap-size=1500m -output="$HOST_OUT" $SOURCES
 
-# Stage 2: native compiler -> Wasm, with a big heap and no garbage collector.
-# Each run in the page gets a fresh instance, so memory is reclaimed between runs, and pages
-# that are never touched cost nothing. A program that uses up the heap traps in the allocator.
-# See "Why there is no garbage collector" in README.md before adding -rt.gc here.
-RT=$(echo rt/wasm-wasi1/*.v3 rt/wasm-wasi1-common/*.v3 rt/native/NativeFileStream.v3)
+# Stage 2: native compiler -> Wasm, with the garbage collector and shadow stack.
+# The collector copies between two halves of the heap, so programs can use half of it.
 echo "Compiling Aeneas for wasm..."
-"$HOST_OUT/Aeneas" -target=wasm -entry-export=_start -heap-size=1000m \
-	-rt.files="$RT" -output="$OUT" $SOURCES
+V3C=$HOST_OUT/Aeneas bin/dev/v3c-wasm-wasi1 -heap-size=200m -output="$OUT" $SOURCES
 
 echo "$COMMIT" > "$OUT/virgil-commit"
 ls -l "$OUT/Aeneas.wasm"

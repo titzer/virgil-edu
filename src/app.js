@@ -123,12 +123,15 @@ function describe(result, view, compileFailed) {
   switch (result.status) {
     case 'exit':
       if (compileFailed) return ['Didn’t compile', true];
+      if (/^!HeapOverflow/m.test(view.text)) {
+        return ['Out of memory. Is something recursing or allocating without end?', true];
+      }
       if (view.wroteError) return ['Stopped by an exception', true];
       if (result.code !== 0) return [`main returned ${result.code}${time}`, false];
       return [(view.text ? 'Finished' : 'Finished with no output') + time, false];
     case 'stopped': return ['Stopped', false];
     case 'flood': return ['Stopped: too much output', true];
-    case 'memory': return ['Out of memory. Is something recursing or allocating without end?', true];
+    case 'memory': return ['The browser couldn’t provide enough memory to run the compiler', true];
     case 'stack': return ['Stack overflow. Is something recursing without end?', true];
     default: return [`The compiler crashed: ${result.message}`, true];
   }

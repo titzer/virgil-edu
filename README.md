@@ -4,8 +4,8 @@ An interactive page that teaches [Virgil](https://github.com/titzer/virgil) thro
 programs you can edit and run. The Virgil compiler, compiled to WebAssembly, is embedded in the
 page and runs programs with its built-in interpreter (`v3c -run`). There is no server.
 
-    make          # build dist/index.html, a single self-contained file (about 830 KB)
-    make test     # run every example, and compare its output with the native compiler's
+    make          # build dist/index.html, a single self-contained file (about 1.1 MB)
+    make test     # run every example and some GC tests, and compare with the native compiler
     make compiler # rebuild the embedded compiler after updating Virgil
 
 Open `dist/index.html` directly, or put it on any web host. Building needs Node, a Virgil git
@@ -19,13 +19,24 @@ binaries. The `master` branch is built unless `VIRGIL_REF` names another commit.
 - `src/runner.js`: runs the compiler in a Web Worker, on a small in-memory WASI host.
 - `tools/`: builds the compiler, builds the page, and tests the examples.
 
-## Why there is no garbage collector
+## Memory
 
-The embedded compiler has a 1000 MB heap and never collects it. Each run starts with a fresh heap,
-so this only limits a single run, which stops with "Out of memory" if it uses everything up. As of
-Virgil 270a8c0db, collecting doesn't work for this program:
+The embedded compiler is built with Virgil's own `bin/dev/v3c-wasm-wasi1`, with its garbage
+collector and a 200 MB heap. The collector copies between two halves of the heap, so a program and
+the interpreter together can keep about 100 MB alive. Beyond that, the program stops with
+`!HeapOverflow`. Every run starts in a new Web Worker with a fresh heap.
 
-- `bin/dev/v3c-wasm-wasi1` enables the collector, but doesn't set `-shadow-stack-size` or include
-  `ShadowStackScanner.v3`, so the first collection crashes.
-- With both added, the compiler traps in `Compilation.getInterpreter` before running anything,
-  because memory from address 0 up has been overwritten. The same happens on `wasm-wave`.
+This needs Virgil 27a15a999 or later. Before that, garbage collection crashed on Wasm targets.
+`make test` includes programs that force collections, to catch it if that breaks again.
+
+### Why not `wasm-gc`?
+
+Virgil can also compile itself for the `wasm-gc` target, which uses the browser's collector. It
+works, but suits this page less well. Measured with Node 26 and Virgil 27a15a999:
+
+|                     | `wasm` (used here)          | `wasm-gc`                         |
+|---------------------|-----------------------------|-----------------------------------|
+| Hello World         | 13 ms                       | 133 ms                            |
+| 10M loop iterations | 0.8 s                       | 1.2 s                             |
+| Runaway recursion   | `!HeapOverflow` in 0.2 s    | grows to about 4 GB, then crashes |
+| Compiler, gzipped   | 824 KB                      | 844 KB                            |
